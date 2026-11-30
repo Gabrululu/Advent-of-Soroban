@@ -40,6 +40,21 @@ Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie ci
 
 La app corre en Workers con `@cloudflare/vite-plugin` (SSR en workerd también en `pnpm dev` y `pnpm preview`). Configuración: [`wrangler.jsonc`](wrangler.jsonc).
 
+### Con Workers Builds (Git conectado en el dashboard)
+
+El código vive en `web/`, no en la raíz del repo. En **Workers → advent-of-soroban → Settings → Build**:
+
+| Campo | Valor |
+| --- | --- |
+| Root directory | `web` |
+| Build command | `pnpm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Build variables | `VITE_STELLAR_NETWORK=testnet`, `VITE_ADVENT_CONTRACT_ID=…`, `VITE_SITE_URL=https://…` |
+
+Los secretos de runtime van en **Settings → Variables and Secrets** (tipo Secret). El nombre del Worker debe coincidir con `name` en `wrangler.jsonc`.
+
+### Desde tu máquina
+
 1. **Inicia sesión** en Cloudflare: `pnpm exec wrangler login` (o define `CLOUDFLARE_API_TOKEN` en CI).
 2. **Variables de build (`VITE_*`)**: se incrustan al compilar, así que deben estar en `.env` (o en el entorno de CI) antes de `pnpm run deploy`:
    - `VITE_ADVENT_CONTRACT_ID`, `VITE_STELLAR_NETWORK=testnet`
@@ -53,7 +68,7 @@ La app corre en Workers con `@cloudflare/vite-plugin` (SSR en workerd también e
    pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
    pnpm exec wrangler secret put AI_API_KEY   # opcional
    ```
-   `wrangler deploy` falla si faltan los tres primeros (`secrets.required`). El primer `secret put` crea el Worker si aún no existe.
+   Sin ellos el sitio funciona, pero el login con GitHub y la evaluación con IA responden 503. El primer `secret put` crea el Worker si aún no existe.
 5. **Desplegar**: `pnpm run deploy` (no `pnpm deploy`, que es otro comando de pnpm). Antes puedes probar el build con `pnpm preview` o `pnpm exec wrangler deploy --dry-run`.
 
 En local, `pnpm dev` y `pnpm preview` leen los secretos de `.env` (no subas ese archivo).
