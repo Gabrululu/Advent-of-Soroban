@@ -1,0 +1,63 @@
+# Advent of Soroban · web
+
+30 puertas, 30 días de Rust, Stellar y Smart Contracts (diciembre 2026).
+
+## Requisitos
+
+- Node.js ≥ 22.12 y pnpm 10
+- Opcional: una wallet Stellar (Freighter, xBull, Lobstr, Albedo…) en testnet
+
+## Desarrollo
+
+```sh
+pnpm install
+cp .env.example .env   # y completa lo que necesites
+pnpm dev               # http://localhost:3000
+```
+
+Otros scripts: `pnpm build`, `pnpm preview`, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
+
+## Stellar
+
+- Configuración de red: `src/lib/stellar.ts` (testnet por defecto).
+- Conexión de wallets: `src/lib/wallet.tsx` con Stellar Wallets Kit v2 (JSR).
+- Contrato `advent`: `src/lib/advent-contract.ts`. Para activarlo, despliega `../contracts` y pon el ID en `VITE_ADVENT_CONTRACT_ID`.
+
+## Login con GitHub (récord de commits)
+
+Lo que mide el reto es **un commit por día** en el repo público del participante. Al entrar con GitHub, la app lee los commits del autor en ese repo durante diciembre (hora de Lima, UTC−5) y marca la puerta de cada día con commit.
+
+1. Crea una OAuth App en https://github.com/settings/developers con callback `http://localhost:3005/api/auth/github/callback` (y otra URL para producción).
+2. Completa `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `SESSION_SECRET` (≥ 32 caracteres) en `.env`.
+
+Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie cifrada HttpOnly; el navegador nunca lo ve. El repo debe ser público.
+
+## Evaluación con IA
+
+`/api/evaluar` envía el código del participante a una API compatible con OpenAI Responses. Configura `AI_API_KEY` (y opcionalmente `AI_BASE_URL`, `AI_MODEL`). Sin clave, el resto de la app funciona igual.
+
+## Despliegue en Cloudflare Workers
+
+La app corre en Workers con `@cloudflare/vite-plugin` (SSR en workerd también en `pnpm dev` y `pnpm preview`). Configuración: [`wrangler.jsonc`](wrangler.jsonc).
+
+1. **Inicia sesión** en Cloudflare: `pnpm exec wrangler login` (o define `CLOUDFLARE_API_TOKEN` en CI).
+2. **Variables de build (`VITE_*`)**: se incrustan al compilar, así que deben estar en `.env` (o en el entorno de CI) antes de `pnpm run deploy`:
+   - `VITE_ADVENT_CONTRACT_ID`, `VITE_STELLAR_NETWORK=testnet`
+   - `VITE_SITE_URL=https://<tu-dominio>` (para que `og:image` sea absoluta)
+   - `VITE_FECHA_SIMULADA` **no** debe ir en producción (está en `.env.development`, que solo usa `pnpm dev`).
+3. **GitHub OAuth**: una OAuth App solo admite una URL de callback, así que crea una para producción con `https://<tu-dominio>/api/auth/github/callback`.
+4. **Secretos** (se piden uno a uno, nunca en la línea de comandos):
+   ```sh
+   pnpm exec wrangler secret put SESSION_SECRET
+   pnpm exec wrangler secret put GITHUB_CLIENT_ID
+   pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
+   pnpm exec wrangler secret put AI_API_KEY   # opcional
+   ```
+   `wrangler deploy` falla si faltan los tres primeros (`secrets.required`). El primer `secret put` crea el Worker si aún no existe.
+5. **Desplegar**: `pnpm run deploy` (no `pnpm deploy`, que es otro comando de pnpm). Antes puedes probar el build con `pnpm preview` o `pnpm exec wrangler deploy --dry-run`.
+
+En local, `pnpm dev` y `pnpm preview` leen los secretos de `.env` (no subas ese archivo).
+
+## Stack
+
+TanStack Start (Cloudflare Workers) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · @stellar/stellar-sdk · Stellar Wallets Kit

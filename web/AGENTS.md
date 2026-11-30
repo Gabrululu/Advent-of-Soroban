@@ -1,0 +1,27 @@
+# Advent of Soroban · web
+
+Calendario de adviento de 30 días para aprender Rust, Soroban y Stellar (TanStack Start + React 19 + Tailwind 4). Gestor de paquetes: **pnpm**.
+
+## Contexto Stellar (léelo antes de tocar código on-chain)
+
+- Guía oficial para agentes: https://skills.stellar.org (dApp: `/skills/dapp/SKILL.md`, contratos: `/skills/smart-contracts/SKILL.md`, datos/RPC: `/skills/data/SKILL.md`).
+- Red por defecto: **testnet** (`src/lib/stellar.ts` es la única fuente de configuración: RPC, Horizon, passphrase, explorer). Usa las constantes `Networks.*` del SDK, nunca literales.
+- SDK: `@stellar/stellar-sdk` v17 (ESM, Node ≥ 22.12). No instales `@stellar/stellar-base` por separado.
+- Wallets: Stellar Wallets Kit **v2 desde JSR** (`@creit-tech/stellar-wallets-kit`, alias en `.npmrc`). Es un singleton que toca APIs del navegador: se carga con `import()` en el cliente (`src/lib/wallet.tsx`), nunca en SSR.
+- Llamadas a contratos: `contract.Client.from(...)` (`src/lib/advent-contract.ts`). Lectura = simulación (`tx.result`), escritura = `tx.signAndSend()` con la firma de la wallet.
+- Una transacción Soroban lleva exactamente una operación; no mezcles operaciones clásicas con la invocación.
+- El registro on-chain solo aparece si `VITE_ADVENT_CONTRACT_ID` está definido.
+
+## Retos y récord
+
+- El contenido de los 30 retos está en `src/data/challenges.ts` (concepto, 3 rutas, pistas, criterio, entrega, recursos). Hilo: semana 1 Rust, semana 2 "Libro de visitas", semana 3 "La Chanchita" (colecta con tokens), semana 4 la dApp. Los snippets Soroban siguen soroban-sdk 28 (`#[contractevent]`, `env.register`, `register_stellar_asset_contract_v2`).
+- Login con GitHub: `src/lib/github/` (OAuth App, sesión sellada con `useSession` de TanStack Start). Una puerta está completada si tiene un commit ese día (hora de Lima) o si se marcó a mano (`completadasEfectivas`).
+- `VITE_FECHA_SIMULADA` solo para desarrollo; en producción va vacío.
+
+## Decisiones
+
+- El contenido de los retos vive solo en `src/data/challenges.ts`; el progreso local en `localStorage` (`src/lib/progress.ts`). El registro on-chain es opcional y complementario.
+- La evaluación con IA es una ruta de servidor same-origin (`/api/evaluar`) que habla con cualquier API compatible con OpenAI Responses (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`). Es efímera y nunca marca progreso.
+- Si el proveedor rechaza la clave (401/403) el servidor deja de llamar hasta reiniciarse, para evitar llamadas facturables repetidas.
+- Despliegue: Cloudflare Workers con `@cloudflare/vite-plugin` y `wrangler.jsonc` (main `src/server.ts`, `nodejs_compat` para `process.env`). Sin nitro. `VITE_FECHA_SIMULADA` vive solo en `.env.development`.
+- Los diálogos a pantalla completa usan un layout dedicado sin transformaciones de centrado.
