@@ -34,7 +34,7 @@ Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie ci
 
 ## Evaluación con IA
 
-`/api/evaluar` envía el código del participante a una API compatible con OpenAI Responses. Configura `AI_API_KEY` (y opcionalmente `AI_BASE_URL`, `AI_MODEL`). Sin clave, el resto de la app funciona igual.
+`/api/evaluar` envía el código del participante a la API de Claude (`@anthropic-ai/sdk`, streaming con salida estructurada) y muestra la evaluación mientras llega. Configura `ANTHROPIC_API_KEY` (créala en https://platform.claude.com/settings/keys). Opcionales: `AI_MODEL` (por defecto `claude-haiku-5-5`) y `AI_EFFORT` (`low`…`max`, por defecto `medium`). Sin clave, el resto de la app funciona igual.
 
 ## Despliegue en Cloudflare Workers
 
@@ -66,7 +66,7 @@ Los secretos de runtime van en **Settings → Variables and Secrets** (tipo Secr
    pnpm exec wrangler secret put SESSION_SECRET
    pnpm exec wrangler secret put GITHUB_CLIENT_ID
    pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
-   pnpm exec wrangler secret put AI_API_KEY   # opcional
+   pnpm exec wrangler secret put ANTHROPIC_API_KEY   # opcional
    ```
    Sin ellos el sitio funciona, pero el login con GitHub y la evaluación con IA responden 503. El primer `secret put` crea el Worker si aún no existe.
 5. **Desplegar**: `pnpm run deploy` (no `pnpm deploy`, que es otro comando de pnpm). Antes puedes probar el build con `pnpm preview` o `pnpm exec wrangler deploy --dry-run`.

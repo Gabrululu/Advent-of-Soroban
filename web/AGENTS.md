@@ -21,7 +21,7 @@ Calendario de adviento de 30 días para aprender Rust, Soroban y Stellar (TanSta
 ## Decisiones
 
 - El contenido de los retos vive solo en `src/data/challenges.ts`; el progreso local en `localStorage` (`src/lib/progress.ts`). El registro on-chain es opcional y complementario.
-- La evaluación con IA es una ruta de servidor same-origin (`/api/evaluar`) que habla con cualquier API compatible con OpenAI Responses (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`). Es efímera y nunca marca progreso.
-- Si el proveedor rechaza la clave (401/403) el servidor deja de llamar hasta reiniciarse, para evitar llamadas facturables repetidas.
+- La evaluación con IA es una ruta de servidor same-origin (`/api/evaluar`) que llama a la API de Claude con el SDK oficial `@anthropic-ai/sdk` (`src/lib/ai/claude.server.ts`: streaming, `output_config.format` con esquema JSON, `fallbacks: "default"` en modelos que lo admiten). Variables: `ANTHROPIC_API_KEY` (secreto), `AI_MODEL` (por defecto `claude-haiku-5-5`), `AI_EFFORT`. Es efímera y nunca marca progreso.
+- Si Anthropic rechaza la clave (401/403) el servidor deja de llamar hasta reiniciarse, para evitar llamadas facturables repetidas.
 - Despliegue: Cloudflare Workers con `@cloudflare/vite-plugin` y `wrangler.jsonc` (main `src/server.ts`, `nodejs_compat` para `process.env`). Sin nitro. `VITE_FECHA_SIMULADA` vive solo en `.env.development`.
 - Los diálogos a pantalla completa usan un layout dedicado sin transformaciones de centrado.
