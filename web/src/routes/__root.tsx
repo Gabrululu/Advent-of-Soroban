@@ -12,6 +12,7 @@ import { type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/advent/SiteHeader";
+import { SiteFooter } from "@/components/advent/SiteFooter";
 import { WalletProvider } from "@/lib/wallet";
 import { absoluteUrl } from "@/lib/site";
 import appCss from "../styles.css?url";
@@ -131,8 +132,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <WalletProvider>
-        <SiteHeader />
-        <Outlet />
+        <div className="flex min-h-dvh flex-col">
+          <SiteHeader />
+          <div className="flex-1">
+            <Outlet />
+          </div>
+          <SiteFooter />
+        </div>
         <Toaster />
       </WalletProvider>
     </QueryClientProvider>

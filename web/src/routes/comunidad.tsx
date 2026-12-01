@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
 
 export const Route = createFileRoute("/comunidad")({
   head: () => ({
@@ -15,28 +15,17 @@ export const Route = createFileRoute("/comunidad")({
   component: Comunidad,
 });
 
-const MURO = [
-  { nombre: "@builder_lima", nivel: "🥇 Leyenda de Adviento" },
-  { nombre: "@rustacea_cusco", nivel: "🥈 Builder de Adviento" },
-  { nombre: "@stellar_arequipa", nivel: "🥉 Aprendiz de Adviento" },
-];
-
 function Comunidad() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="font-serif text-4xl sm:text-5xl">Muro de la comunidad</h1>
-      <p className="mt-2 text-muted-foreground">Aquí celebraremos a quienes suben de nivel. (Ejemplos de muestra)</p>
-      <ul className="mt-8 grid gap-3 sm:grid-cols-3">
-        {MURO.map((m) => (
-          <li key={m.nombre} className="pattern-andino rounded-xl border border-border bg-card p-5">
-            <p className="font-mono text-sm">{m.nombre}</p><p className="mt-2 font-serif text-lg text-primary">{m.nivel}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-10 flex flex-wrap gap-3">
-        <Button variant="outline" asChild><a href="https://discord.com/invite/stellardev" target="_blank" rel="noreferrer">Discord</a></Button>
-        <Button variant="outline" asChild><a href="https://developers.stellar.org" target="_blank" rel="noreferrer">Docs</a></Button>
-        <Button variant="outline" asChild><a href="https://github.com/stellar" target="_blank" rel="noreferrer">GitHub</a></Button>
+      <p className="mt-2 text-muted-foreground">Aquí celebraremos a quienes suben de nivel.</p>
+      <div className="pattern-andino mt-8 flex flex-col items-center rounded-xl border border-dashed border-border bg-card/50 px-6 py-14 text-center">
+        <Users className="size-8 text-muted-foreground" aria-hidden />
+        <p className="mt-4 font-serif text-xl">El muro todavía está vacío</p>
+        <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+          Cuando abras puertas y subas de nivel, tu nombre aparecerá aquí junto al de la comunidad.
+        </p>
       </div>
     </main>
   );
