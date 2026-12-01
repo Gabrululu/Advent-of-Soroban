@@ -25,12 +25,12 @@ Otros scripts: `pnpm build`, `pnpm preview`, `pnpm test`, `pnpm typecheck`, `pnp
 
 ## Login con GitHub (récord de commits)
 
-Lo que mide el reto es **un commit por día** en el repo público del participante. Al entrar con GitHub, la app lee los commits del autor en ese repo durante diciembre (hora de Lima, UTC−5) y marca la puerta de cada día con commit.
+Lo que mide el reto es **un commit por día** en los repos públicos del participante (hasta 5). Al entrar con GitHub, la app lee los commits del autor en la rama principal de cada repo durante diciembre (hora de Lima, UTC−5) y marca la puerta de cada día con commit en cualquiera de ellos. Un mismo commit (por ejemplo, en un fork) cuenta una sola vez.
 
 1. Crea una OAuth App en https://github.com/settings/developers con callback `http://localhost:3005/api/auth/github/callback` (y otra URL para producción).
 2. Completa `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `SESSION_SECRET` (≥ 32 caracteres) en `.env`.
 
-Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie cifrada HttpOnly; el navegador nunca lo ve. El repo debe ser público.
+Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie cifrada HttpOnly; el navegador nunca lo ve. Los repos deben ser públicos.
 
 ## Evaluación con IA
 

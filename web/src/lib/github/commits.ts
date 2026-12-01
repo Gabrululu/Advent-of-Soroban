@@ -4,6 +4,8 @@ import { ANIO, MES_DICIEMBRE } from "@/data/challenges";
 export const OFFSET_LIMA_HORAS = -5;
 
 export interface CommitResumen {
+  /** Repo `owner/name` donde está el commit. */
+  repo: string;
   sha: string;
   mensaje: string;
   url: string;
@@ -17,15 +19,45 @@ export interface Perfil {
   login: string;
   nombre: string | null;
   avatar: string;
-  repo: string | null;
+  /** Repos públicos vinculados (máximo MAX_REPOS). */
+  repos: string[];
 }
 
 export interface RegistroCommits {
-  repo: string;
-  repoUrl: string;
+  repos: string[];
   dias: CommitsPorDia;
-  /** true si GitHub devolvió más páginas de las que leímos. */
+  /** true si en algún repo GitHub devolvió más páginas de las que leímos. */
   truncado: boolean;
+  /** Repos que no se pudieron leer (borrados, privados, vacíos con error…). */
+  errores: { repo: string; mensaje: string }[];
+}
+
+/** Máximo de repos que un participante puede vincular. */
+export const MAX_REPOS = 5;
+
+const mismoRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Añade un repo a la lista (sin duplicados, sin distinguir mayúsculas). Devuelve null si ya hay MAX_REPOS. */
+export function agregarRepo(repos: string[], nuevo: string): string[] | null {
+  if (repos.some((r) => mismoRepo(r, nuevo))) return repos;
+  if (repos.length >= MAX_REPOS) return null;
+  return [...repos, nuevo];
+}
+
+export function quitarRepo(repos: string[], repo: string): string[] {
+  return repos.filter((r) => !mismoRepo(r, repo));
+}
+
+/** Une los commits de varios repos; un mismo commit (sha) en un fork cuenta una sola vez. */
+export function unirCommits(listas: CommitResumen[][]): CommitResumen[] {
+  const vistos = new Set<string>();
+  const out: CommitResumen[] = [];
+  for (const c of listas.flat()) {
+    if (vistos.has(c.sha)) continue;
+    vistos.add(c.sha);
+    out.push(c);
+  }
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;

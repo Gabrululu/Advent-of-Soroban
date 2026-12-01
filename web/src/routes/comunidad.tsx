@@ -34,9 +34,9 @@ function Comunidad() {
         ))}
       </ul>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Button variant="outline" asChild><a href="https://discord.gg/" target="_blank" rel="noreferrer">Discord</a></Button>
-        <Button variant="outline" asChild><a href="https://x.com/" target="_blank" rel="noreferrer">X</a></Button>
-        <Button variant="outline" asChild><a href="https://github.com/" target="_blank" rel="noreferrer">Repo en GitHub</a></Button>
+        <Button variant="outline" asChild><a href="https://discord.com/invite/stellardev" target="_blank" rel="noreferrer">Discord</a></Button>
+        <Button variant="outline" asChild><a href="https://developers.stellar.org" target="_blank" rel="noreferrer">Docs</a></Button>
+        <Button variant="outline" asChild><a href="https://github.com/stellar" target="_blank" rel="noreferrer">GitHub</a></Button>
       </div>
     </main>
   );

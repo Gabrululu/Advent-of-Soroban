@@ -1,8 +1,8 @@
 import { useSession } from "@tanstack/react-start/server";
-import { agruparPorDia, normalizarRepo, rangoDiciembreUtc, type CommitResumen, type Perfil, type RegistroCommits } from "./commits";
+import { MAX_REPOS, agregarRepo, agruparPorDia, normalizarRepo, quitarRepo, rangoDiciembreUtc, unirCommits, type CommitResumen, type Perfil, type RegistroCommits } from "./commits";
 
 /**
- * Login con GitHub (OAuth App) y lectura de commits del repo del participante.
+ * Login con GitHub (OAuth App) y lectura de commits de los repos del participante (hasta MAX_REPOS).
  * El token vive solo en una cookie de sesión cifrada (HttpOnly); el cliente nunca lo ve.
  */
 
@@ -11,13 +11,17 @@ interface SesionGithub {
   login?: string;
   nombre?: string;
   avatar?: string;
-  repo?: string;
+  repos?: string[];
+  /** Formato anterior (un solo repo); se lee como `repos: [repo]`. */
+  repo?: string | undefined;
   oauthState?: string;
 }
 
+const reposDe = (data: SesionGithub) => data.repos ?? (data.repo ? [data.repo] : []);
+
 
 const GITHUB_API = "https://api.github.com";
-const MAX_PAGINAS = 5; // 500 commits en diciembre es más que suficiente
+const MAX_PAGINAS = 5; // 500 commits por repo en diciembre es más que suficiente
 
 function sessionConfig() {
   const password = process.env["SESSION_SECRET"];
@@ -100,14 +104,14 @@ export async function completarLogin(request: Request) {
   if (!userRes.ok) return volver("?github=error");
   const user = (await userRes.json()) as { login: string; name: string | null; avatar_url: string };
 
-  const repoPrevio = s.data.login === user.login ? s.data.repo : undefined;
+  const reposPrevios = s.data.login === user.login ? reposDe(s.data) : [];
   await s.clear();
   await s.update({
     token: tokenBody.access_token,
     login: user.login,
     ...(user.name ? { nombre: user.name } : {}),
     avatar: user.avatar_url,
-    ...(repoPrevio ? { repo: repoPrevio } : {}),
+    ...(reposPrevios.length ? { repos: reposPrevios } : {}),
   });
   return volver("?github=ok");
 }
@@ -126,11 +130,11 @@ export async function perfil(): Promise<Response> {
   const s = await sesion();
   const configurado = Boolean(process.env["GITHUB_CLIENT_ID"] && process.env["GITHUB_CLIENT_SECRET"]);
   if (!s.data.token || !s.data.login) return json({ perfil: null, configurado });
-  const p: Perfil = { login: s.data.login, nombre: s.data.nombre ?? null, avatar: s.data.avatar ?? "", repo: s.data.repo ?? null };
+  const p: Perfil = { login: s.data.login, nombre: s.data.nombre ?? null, avatar: s.data.avatar ?? "", repos: reposDe(s.data) };
   return json({ perfil: p, configurado });
 }
 
-/** POST /api/github/repo { repo: "owner/name" } → valida que exista y sea público. */
+/** POST /api/github/repo { repo: "owner/name" } → valida que exista y sea público, y lo añade (máximo MAX_REPOS). */
 export async function guardarRepo(request: Request) {
   if (!mismoOrigen(request)) return json({ message: "Solicitud no permitida." }, 403);
   const s = await sesion();
@@ -138,39 +142,75 @@ export async function guardarRepo(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { repo?: unknown };
   const repo = typeof body.repo === "string" ? normalizarRepo(body.repo) : null;
   if (!repo) return json({ message: "Escribe el repo como usuario/nombre-del-repo." }, 400);
+  const actuales = reposDe(s.data);
+  if (!agregarRepo(actuales, repo)) return json({ message: `Puedes vincular hasta ${MAX_REPOS} repos. Quita uno para añadir otro.` }, 400);
   const res = await gh(s.data.token, `/repos/${repo}`);
   if (res.status === 404) return json({ message: "No encontramos ese repo. Debe existir y ser público." }, 404);
   if (!res.ok) return json({ message: "GitHub no respondió. Intenta de nuevo." }, 502);
   const info = (await res.json()) as { full_name: string; private: boolean };
   if (info.private) return json({ message: "El repo debe ser público para contar tus commits." }, 400);
-  await s.update({ repo: info.full_name });
-  return json({ repo: info.full_name });
+  const repos = agregarRepo(actuales, info.full_name) ?? actuales;
+  await s.update({ repos, repo: undefined });
+  return json({ repos });
 }
 
-/** GET /api/github/commits → commits del participante en su repo, agrupados por día del reto. */
-export async function leerCommits() {
+/** DELETE /api/github/repo { repo: "owner/name" } → deja de contar ese repo. */
+export async function quitarRepoDeSesion(request: Request) {
+  if (!mismoOrigen(request)) return json({ message: "Solicitud no permitida." }, 403);
   const s = await sesion();
-  if (!s.data.token || !s.data.login) return json({ message: "Inicia sesión con GitHub." }, 401);
-  if (!s.data.repo) return json({ message: "Elige tu repo del reto." }, 409);
+  if (!s.data.token) return json({ message: "Inicia sesión con GitHub." }, 401);
+  const body = (await request.json().catch(() => ({}))) as { repo?: unknown };
+  if (typeof body.repo !== "string") return json({ message: "Indica qué repo quitar." }, 400);
+  const repos = quitarRepo(reposDe(s.data), body.repo);
+  await s.update({ repos, repo: undefined });
+  return json({ repos });
+}
+
+type LecturaRepo =
+  | { ok: true; commits: CommitResumen[]; truncado: boolean }
+  | { ok: false; status: number; mensaje: string };
+
+/** Commits del autor en la rama principal de un repo durante diciembre (hora de Lima). */
+async function commitsDeRepo(token: string, login: string, repo: string): Promise<LecturaRepo> {
   const { since, until } = rangoDiciembreUtc();
   const commits: CommitResumen[] = [];
-  let truncado = false;
   for (let page = 1; page <= MAX_PAGINAS; page++) {
-    const q = new URLSearchParams({ author: s.data.login, since, until, per_page: "100", page: String(page) });
-    const res = await gh(s.data.token, `/repos/${s.data.repo}/commits?${q}`);
+    const q = new URLSearchParams({ author: login, since, until, per_page: "100", page: String(page) });
+    const res = await gh(token, `/repos/${repo}/commits?${q}`);
     if (res.status === 409) break; // repo vacío
-    if (res.status === 401) { await s.clear(); return json({ message: "Tu sesión de GitHub expiró. Vuelve a entrar." }, 401); }
-    if (res.status === 403 || res.status === 429) return json({ message: "GitHub limitó las consultas. Intenta en unos minutos." }, 429);
-    if (!res.ok) return json({ message: "No pudimos leer los commits del repo." }, 502);
+    if (res.status === 401) return { ok: false, status: 401, mensaje: "Tu sesión de GitHub expiró. Vuelve a entrar." };
+    if (res.status === 403 || res.status === 429) return { ok: false, status: 429, mensaje: "GitHub limitó las consultas. Intenta en unos minutos." };
+    if (res.status === 404) return { ok: false, status: 404, mensaje: "Ya no existe o dejó de ser público." };
+    if (!res.ok) return { ok: false, status: 502, mensaje: "No pudimos leer sus commits." };
     const items = (await res.json()) as { sha: string; html_url: string; commit: { message: string; author: { date: string } | null; committer: { date: string } | null } }[];
     for (const it of items) {
       // La fecha de autor es la del momento en que escribiste el commit (no la del push).
       const fecha = it.commit.author?.date ?? it.commit.committer?.date;
-      if (fecha) commits.push({ sha: it.sha, mensaje: it.commit.message.split("\n")[0]!.slice(0, 140), url: it.html_url, fecha });
+      if (fecha) commits.push({ repo, sha: it.sha, mensaje: it.commit.message.split("\n")[0]!.slice(0, 140), url: it.html_url, fecha });
     }
-    if (items.length < 100) break;
-    if (page === MAX_PAGINAS) truncado = true;
+    if (items.length < 100) return { ok: true, commits, truncado: false };
   }
-  const registro: RegistroCommits = { repo: s.data.repo, repoUrl: `https://github.com/${s.data.repo}`, dias: agruparPorDia(commits), truncado };
+  return { ok: true, commits, truncado: commits.length >= MAX_PAGINAS * 100 };
+}
+
+/** GET /api/github/commits → commits del participante en todos sus repos, agrupados por día del reto. */
+export async function leerCommits() {
+  const s = await sesion();
+  if (!s.data.token || !s.data.login) return json({ message: "Inicia sesión con GitHub." }, 401);
+  const repos = reposDe(s.data);
+  if (!repos.length) return json({ message: "Elige tu repo del reto." }, 409);
+  const { token, login } = s.data;
+  const lecturas = await Promise.all(repos.map((repo) => commitsDeRepo(token, login, repo)));
+  if (lecturas.some((l) => !l.ok && l.status === 401)) { await s.clear(); return json({ message: "Tu sesión de GitHub expiró. Vuelve a entrar." }, 401); }
+  if (lecturas.every((l) => !l.ok)) {
+    const limitado = lecturas.some((l) => !l.ok && l.status === 429);
+    return json({ message: limitado ? "GitHub limitó las consultas. Intenta en unos minutos." : "No pudimos leer los commits de tus repos." }, limitado ? 429 : 502);
+  }
+  const registro: RegistroCommits = {
+    repos,
+    dias: agruparPorDia(unirCommits(lecturas.flatMap((l) => (l.ok ? [l.commits] : [])))),
+    truncado: lecturas.some((l) => l.ok && l.truncado),
+    errores: lecturas.flatMap((l, i) => (l.ok ? [] : [{ repo: repos[i]!, mensaje: l.mensaje }])),
+  };
   return json(registro);
 }

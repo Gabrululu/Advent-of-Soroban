@@ -60,7 +60,7 @@ export function ChallengeDetail({ challenge, completada, commits = [], onClose, 
   if (!challenge) return null;
   const c = challenge;
   const compartir = async () => {
-    const texto = `Abrí la puerta ${c.dia}/30 de #AdventOfSoroban: "${c.titulo}" ✨ Aprendiendo Rust y smart contracts en Stellar con #MintedInPE`;
+    const texto = `Abrí la puerta ${c.dia}/30 de #AdventOfSoroban: "${c.titulo}" ✨ Aprendiendo Rust y smart contracts en Stellar con #MintedInPE @BuildOnStellar @StarMaker_LATAM`;
     try { await navigator.clipboard.writeText(texto); toast.success("Texto copiado. ¡Pégalo en X o LinkedIn!"); } catch { /* noop */ }
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   };
@@ -128,7 +128,7 @@ export function ChallengeDetail({ challenge, completada, commits = [], onClose, 
           {commits.length > 0 && (
             <ul className="space-y-1 border-l-2 border-primary pl-3 font-mono text-xs">
               {commits.map((cm) => (
-                <li key={cm.sha}><a href={cm.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">{cm.sha.slice(0, 7)} <ExternalLink className="size-3" /></a> <span className="text-muted-foreground">{cm.mensaje}</span></li>
+                <li key={cm.sha}><a href={cm.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">{cm.sha.slice(0, 7)} <ExternalLink className="size-3" /></a> <span className="text-muted-foreground/70">{cm.repo.split("/")[1]}</span> <span className="text-muted-foreground">{cm.mensaje}</span></li>
               ))}
             </ul>
           )}

@@ -15,7 +15,7 @@ Calendario de adviento de 30 días para aprender Rust, Soroban y Stellar (TanSta
 ## Retos y récord
 
 - El contenido de los 30 retos está en `src/data/challenges.ts` (concepto, 3 rutas, pistas, criterio, entrega, recursos). Hilo: semana 1 Rust, semana 2 "Libro de visitas", semana 3 "La Chanchita" (colecta con tokens), semana 4 la dApp. Los snippets Soroban siguen soroban-sdk 28 (`#[contractevent]`, `env.register`, `register_stellar_asset_contract_v2`).
-- Login con GitHub: `src/lib/github/` (OAuth App, sesión sellada con `useSession` de TanStack Start). Una puerta está completada si tiene un commit ese día (hora de Lima) o si se marcó a mano (`completadasEfectivas`).
+- Login con GitHub: `src/lib/github/` (OAuth App, sesión sellada con `useSession` de TanStack Start). Cada participante vincula hasta 5 repos públicos (`MAX_REPOS`, guardados en la sesión); se leen en paralelo (rama principal) y se unen sin duplicar sha. Una puerta está completada si tiene un commit ese día (hora de Lima) en cualquiera de esos repos o si se marcó a mano (`completadasEfectivas`).
 - `VITE_FECHA_SIMULADA` solo para desarrollo; en producción va vacío.
 
 ## Decisiones

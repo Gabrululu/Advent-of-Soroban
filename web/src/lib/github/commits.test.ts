@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorDia, diaDelReto, normalizarRepo, rachaCommits, rangoDiciembreUtc } from "./commits";
+import { MAX_REPOS, agregarRepo, agruparPorDia, diaDelReto, normalizarRepo, quitarRepo, rachaCommits, rangoDiciembreUtc, unirCommits } from "./commits";
 import { CHALLENGES } from "@/data/challenges";
 
-const c = (fecha: string) => ({ sha: fecha, mensaje: "x", url: "u", fecha });
+const c = (fecha: string, repo = "ana/reto") => ({ repo, sha: fecha, mensaje: "x", url: "u", fecha });
 
 describe("récord de commits", () => {
   it("usa la hora de Lima (UTC-5) para asignar el día", () => {
@@ -43,5 +43,19 @@ describe("contenido de los retos", () => {
   });
   it("los Días de Peña caen en domingo", () => {
     for (const ch of CHALLENGES.filter((x) => x.esDiaDePena)) expect(new Date(2026, 11, ch.dia).getDay()).toBe(0);
+  });
+  it("vincula hasta 5 repos sin duplicados", () => {
+    const cinco = ["a/1", "a/2", "a/3", "a/4", "a/5"];
+    expect(MAX_REPOS).toBe(5);
+    expect(agregarRepo(["a/1"], "a/2")).toEqual(["a/1", "a/2"]);
+    expect(agregarRepo(["Ana/Reto"], "ana/reto")).toEqual(["Ana/Reto"]);
+    expect(agregarRepo(cinco, "a/6")).toBeNull();
+    expect(agregarRepo(cinco, "a/5")).toEqual(cinco);
+    expect(quitarRepo(cinco, "A/3")).toEqual(["a/1", "a/2", "a/4", "a/5"]);
+  });
+  it("une commits de varios repos y cuenta una vez el mismo sha", () => {
+    const unidos = unirCommits([[c("2026-12-03T15:00:00Z", "ana/reto")], [c("2026-12-03T15:00:00Z", "ana/fork"), c("2026-12-04T15:00:00Z", "ana/dapp")]]);
+    expect(unidos.map((x) => x.repo)).toEqual(["ana/reto", "ana/dapp"]);
+    expect(Object.keys(agruparPorDia(unidos))).toEqual(["3", "4"]);
   });
 });

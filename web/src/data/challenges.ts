@@ -1261,7 +1261,7 @@ Hoy cierras el ciclo y lo compartes:
 • Tus contratos en testnet son la prueba técnica.
 • Tu dApp publicada es lo que puedes mostrar.
 
-Cuenta tu historia en un hilo (X, LinkedIn o Discord): qué construiste, qué te costó, qué aprendiste. Etiqueta #AdventOfSoroban y #MintedInPE para que la comunidad te celebre en el muro.
+Cuenta tu historia en un hilo (X, LinkedIn o Discord): qué construiste, qué te costó, qué aprendiste. Etiqueta #AdventOfSoroban y #MintedInPE, y menciona a @BuildOnStellar y @StarMaker_LATAM, para que la comunidad te celebre en el muro.
 
 ¿Y después? Mainnet requiere un RPC de un proveedor, una auditoría seria y builds verificables. Pero esa es otra aventura.`,
     retos: {
@@ -1285,6 +1285,8 @@ Cuenta tu historia en un hilo (X, LinkedIn o Discord): qué construiste, qué te
     recursos: [
       { titulo: "Stellar · Proveedores de RPC (para mainnet)", url: `${DOCS}/data/apis/rpc/providers` },
       { titulo: "Stellar Community Fund", url: "https://communityfund.stellar.org" },
+      { titulo: "@BuildOnStellar en X", url: "https://x.com/BuildOnStellar" },
+      { titulo: "@StarMaker_LATAM en X", url: "https://x.com/StarMaker_LATAM" },
     ],
   },
 };
