@@ -215,7 +215,9 @@ async function calcularRegistro(s: Awaited<ReturnType<typeof sesion>>): Promise<
   };
 }
 
-const diasConCommit = (r: RegistroCommits) => Object.values(r.dias).filter((lista) => lista.length > 0).length;
+/** Días del reto con al menos un commit. */
+const diasConCommit = (r: RegistroCommits) =>
+  Object.entries(r.dias).filter(([, lista]) => lista.length > 0).map(([dia]) => Number(dia));
 
 /** GET /api/github/commits → commits del participante en todos sus repos, agrupados por día del reto. */
 export async function leerCommits() {
@@ -253,9 +255,9 @@ export async function unirseAlMuro(request: Request): Promise<Response> {
   const s = await sesion();
   const registro = await calcularRegistro(s);
   if (registro instanceof Response) return registro;
-  const dias = diasConCommit(registro);
-  await publicarEnMuro({ login: s.data.login!, nombre: s.data.nombre ?? null, avatar: s.data.avatar ?? "", dias });
-  return json({ publicado: true, dias });
+  const diasCommit = diasConCommit(registro);
+  await publicarEnMuro({ login: s.data.login!, nombre: s.data.nombre ?? null, avatar: s.data.avatar ?? "", diasCommit });
+  return json({ publicado: true, dias: diasCommit.length });
 }
 
 /** DELETE /api/muro → deja de aparecer en el muro. */
