@@ -6,6 +6,7 @@ import { CHALLENGES } from "@/data/challenges";
 import { MAX_REPOS, rachaCommits } from "@/lib/github/commits";
 import { useGithub } from "@/lib/github/use-github";
 import { cn } from "@/lib/utils";
+import { MuroOptIn } from "./MuroOptIn";
 
 /** Récord de commits: lo que cuenta en el Advent of Soroban es un commit por día, en cualquiera de tus repos. */
 export function CommitRecord({ actual, className }: { actual: number; className?: string }) {
@@ -118,6 +119,7 @@ export function CommitRecord({ actual, className }: { actual: number; className?
           <p className="mt-3 text-xs text-muted-foreground">Cuenta la fecha de autor del commit en hora de Lima (UTC−5), en la rama principal de cada repo. Los días de repaso no rompen la racha si te pones al día.</p>
           {commits.data?.truncado && <p className="mt-1 text-xs text-secondary">En algún repo mostramos solo tus primeros 500 commits de diciembre.</p>}
           {commits.data?.errores.map((e) => <p key={e.repo} role="alert" className="mt-1 text-xs text-secondary"><span className="font-mono">{e.repo}</span>: {e.mensaje}</p>)}
+          <MuroOptIn />
         </>
       )}
     </section>

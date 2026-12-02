@@ -32,6 +32,18 @@ Lo que mide el reto es **un commit por día** en los repos públicos del partici
 
 Scope pedido: `read:user` (solo datos públicos). El token vive en una cookie cifrada HttpOnly; el navegador nunca lo ve. Los repos deben ser públicos.
 
+## Muro de la comunidad
+
+`/comunidad` muestra a quienes eligieron aparecer (botón «Aparecer en el muro» en Progreso, tras entrar con GitHub y vincular un repo). Se ve el usuario de GitHub, su avatar, el nivel (🥉 8, 🥈 16, 🥇 24 días) y los días con commit, leídos por el servidor desde GitHub; el progreso marcado a mano no cuenta. Los días se recalculan cada vez que la persona abre la app, y puede salir cuando quiera.
+
+Los datos viven en Cloudflare D1 (binding `MURO` en `wrangler.jsonc`). La tabla se crea sola en el primer uso. Para producción, crea la base una vez y pega su `database_id` en `wrangler.jsonc`:
+
+```sh
+pnpm exec wrangler d1 create advent-of-soroban-muro
+```
+
+En `pnpm dev` se usa una base local (`.wrangler/state`), sin configurar nada. Sin el binding, el muro aparece vacío y el botón no se muestra.
+
 ## Evaluación con IA
 
 `/api/evaluar` envía el código del participante a la API de Claude (`@anthropic-ai/sdk`, streaming con salida estructurada) y muestra la evaluación mientras llega. Configura `ANTHROPIC_API_KEY` (créala en https://platform.claude.com/settings/keys). Opcionales: `AI_MODEL` (por defecto `claude-haiku-5-5`) y `AI_EFFORT` (`low`…`max`, por defecto `medium`). Sin clave, el resto de la app funciona igual.

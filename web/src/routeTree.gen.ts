@@ -18,6 +18,8 @@ import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiGithubCommitsRouteImport } from './routes/api/github/commits'
 import { Route as ApiGithubMeRouteImport } from './routes/api/github/me'
 import { Route as ApiGithubRepoRouteImport } from './routes/api/github/repo'
+import { Route as ApiMuroIndexRouteImport } from './routes/api/muro/index'
+import { Route as ApiMuroYoRouteImport } from './routes/api/muro/yo'
 import { Route as ApiAuthGithubIndexRouteImport } from './routes/api/auth/github/index'
 import { Route as ApiAuthGithubCallbackRouteImport } from './routes/api/auth/github/callback'
 
@@ -66,6 +68,16 @@ const ApiGithubRepoRoute = ApiGithubRepoRouteImport.update({
   path: '/api/github/repo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMuroIndexRoute = ApiMuroIndexRouteImport.update({
+  id: '/api/muro/',
+  path: '/api/muro/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMuroYoRoute = ApiMuroYoRouteImport.update({
+  id: '/api/muro/yo',
+  path: '/api/muro/yo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthGithubIndexRoute = ApiAuthGithubIndexRouteImport.update({
   id: '/api/auth/github/',
   path: '/api/auth/github/',
@@ -87,6 +99,8 @@ export interface FileRoutesByFullPath {
   '/api/github/commits': typeof ApiGithubCommitsRoute
   '/api/github/me': typeof ApiGithubMeRoute
   '/api/github/repo': typeof ApiGithubRepoRoute
+  '/api/muro/yo': typeof ApiMuroYoRoute
+  '/api/muro/': typeof ApiMuroIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github/': typeof ApiAuthGithubIndexRoute
 }
@@ -100,6 +114,8 @@ export interface FileRoutesByTo {
   '/api/github/commits': typeof ApiGithubCommitsRoute
   '/api/github/me': typeof ApiGithubMeRoute
   '/api/github/repo': typeof ApiGithubRepoRoute
+  '/api/muro/yo': typeof ApiMuroYoRoute
+  '/api/muro': typeof ApiMuroIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github': typeof ApiAuthGithubIndexRoute
 }
@@ -114,6 +130,8 @@ export interface FileRoutesById {
   '/api/github/commits': typeof ApiGithubCommitsRoute
   '/api/github/me': typeof ApiGithubMeRoute
   '/api/github/repo': typeof ApiGithubRepoRoute
+  '/api/muro/yo': typeof ApiMuroYoRoute
+  '/api/muro/': typeof ApiMuroIndexRoute
   '/api/auth/github/callback': typeof ApiAuthGithubCallbackRoute
   '/api/auth/github/': typeof ApiAuthGithubIndexRoute
 }
@@ -129,6 +147,8 @@ export interface FileRouteTypes {
     | '/api/github/commits'
     | '/api/github/me'
     | '/api/github/repo'
+    | '/api/muro/yo'
+    | '/api/muro/'
     | '/api/auth/github/callback'
     | '/api/auth/github/'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +162,8 @@ export interface FileRouteTypes {
     | '/api/github/commits'
     | '/api/github/me'
     | '/api/github/repo'
+    | '/api/muro/yo'
+    | '/api/muro'
     | '/api/auth/github/callback'
     | '/api/auth/github'
   id:
@@ -155,6 +177,8 @@ export interface FileRouteTypes {
     | '/api/github/commits'
     | '/api/github/me'
     | '/api/github/repo'
+    | '/api/muro/yo'
+    | '/api/muro/'
     | '/api/auth/github/callback'
     | '/api/auth/github/'
   fileRoutesById: FileRoutesById
@@ -169,6 +193,8 @@ export interface RootRouteChildren {
   ApiGithubCommitsRoute: typeof ApiGithubCommitsRoute
   ApiGithubMeRoute: typeof ApiGithubMeRoute
   ApiGithubRepoRoute: typeof ApiGithubRepoRoute
+  ApiMuroYoRoute: typeof ApiMuroYoRoute
+  ApiMuroIndexRoute: typeof ApiMuroIndexRoute
   ApiAuthGithubCallbackRoute: typeof ApiAuthGithubCallbackRoute
   ApiAuthGithubIndexRoute: typeof ApiAuthGithubIndexRoute
 }
@@ -238,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGithubRepoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/muro/': {
+      id: '/api/muro/'
+      path: '/api/muro'
+      fullPath: '/api/muro/'
+      preLoaderRoute: typeof ApiMuroIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/muro/yo': {
+      id: '/api/muro/yo'
+      path: '/api/muro/yo'
+      fullPath: '/api/muro/yo'
+      preLoaderRoute: typeof ApiMuroYoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/github/': {
       id: '/api/auth/github/'
       path: '/api/auth/github'
@@ -265,6 +305,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGithubCommitsRoute: ApiGithubCommitsRoute,
   ApiGithubMeRoute: ApiGithubMeRoute,
   ApiGithubRepoRoute: ApiGithubRepoRoute,
+  ApiMuroYoRoute: ApiMuroYoRoute,
+  ApiMuroIndexRoute: ApiMuroIndexRoute,
   ApiAuthGithubCallbackRoute: ApiAuthGithubCallbackRoute,
   ApiAuthGithubIndexRoute: ApiAuthGithubIndexRoute,
 }

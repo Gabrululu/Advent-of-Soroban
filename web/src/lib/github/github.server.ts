@@ -1,4 +1,6 @@
 import { useSession } from "@tanstack/react-start/server";
+import { actualizarDiasMuro, estaEnMuro, listarMuro, muroDisponible, publicarEnMuro, quitarDelMuro } from "../muro.server";
+import type { MuroRespuesta } from "../muro";
 import { MAX_REPOS, agregarRepo, agruparPorDia, normalizarRepo, quitarRepo, rangoDiciembreUtc, unirCommits, type CommitResumen, type Perfil, type RegistroCommits } from "./commits";
 
 /**
@@ -193,9 +195,8 @@ async function commitsDeRepo(token: string, login: string, repo: string): Promis
   return { ok: true, commits, truncado: commits.length >= MAX_PAGINAS * 100 };
 }
 
-/** GET /api/github/commits → commits del participante en todos sus repos, agrupados por día del reto. */
-export async function leerCommits() {
-  const s = await sesion();
+/** Commits del participante en todos sus repos, o la respuesta de error que corresponde. */
+async function calcularRegistro(s: Awaited<ReturnType<typeof sesion>>): Promise<RegistroCommits | Response> {
   if (!s.data.token || !s.data.login) return json({ message: "Inicia sesión con GitHub." }, 401);
   const repos = reposDe(s.data);
   if (!repos.length) return json({ message: "Elige tu repo del reto." }, 409);
@@ -206,11 +207,62 @@ export async function leerCommits() {
     const limitado = lecturas.some((l) => !l.ok && l.status === 429);
     return json({ message: limitado ? "GitHub limitó las consultas. Intenta en unos minutos." : "No pudimos leer los commits de tus repos." }, limitado ? 429 : 502);
   }
-  const registro: RegistroCommits = {
+  return {
     repos,
     dias: agruparPorDia(unirCommits(lecturas.flatMap((l) => (l.ok ? [l.commits] : [])))),
     truncado: lecturas.some((l) => l.ok && l.truncado),
     errores: lecturas.flatMap((l, i) => (l.ok ? [] : [{ repo: repos[i]!, mensaje: l.mensaje }])),
   };
+}
+
+const diasConCommit = (r: RegistroCommits) => Object.values(r.dias).filter((lista) => lista.length > 0).length;
+
+/** GET /api/github/commits → commits del participante en todos sus repos, agrupados por día del reto. */
+export async function leerCommits() {
+  const s = await sesion();
+  const registro = await calcularRegistro(s);
+  if (registro instanceof Response) return registro;
+  // Si la persona está en el muro, sus días se recalculan cada vez que entra a la app.
+  if (s.data.login) await actualizarDiasMuro(s.data.login, diasConCommit(registro)).catch((e: unknown) => console.error("muro", e));
   return json(registro);
+}
+
+/** GET /api/muro → muro público. */
+export async function verMuro(): Promise<Response> {
+  if (!muroDisponible()) return json({ disponible: false, entradas: [] } satisfies MuroRespuesta);
+  try {
+    return json({ disponible: true, entradas: await listarMuro() } satisfies MuroRespuesta);
+  } catch (error) {
+    console.error("muro", error);
+    return json({ message: "No pudimos cargar el muro." }, 502);
+  }
+}
+
+/** GET /api/muro/yo → si la persona con sesión aparece en el muro. */
+export async function miMuro(): Promise<Response> {
+  if (!muroDisponible() || !process.env["SESSION_SECRET"]) return json({ disponible: false, publicado: false });
+  const s = await sesion();
+  if (!s.data.login) return json({ disponible: true, publicado: false });
+  return json({ disponible: true, publicado: await estaEnMuro(s.data.login) });
+}
+
+/** POST /api/muro → aparece en el muro con los días verificados en GitHub. */
+export async function unirseAlMuro(request: Request): Promise<Response> {
+  if (!mismoOrigen(request)) return json({ message: "Solicitud no permitida." }, 403);
+  if (!muroDisponible()) return json({ message: "El muro aún no está disponible en este servidor." }, 503);
+  const s = await sesion();
+  const registro = await calcularRegistro(s);
+  if (registro instanceof Response) return registro;
+  const dias = diasConCommit(registro);
+  await publicarEnMuro({ login: s.data.login!, nombre: s.data.nombre ?? null, avatar: s.data.avatar ?? "", dias });
+  return json({ publicado: true, dias });
+}
+
+/** DELETE /api/muro → deja de aparecer en el muro. */
+export async function salirDelMuro(request: Request): Promise<Response> {
+  if (!mismoOrigen(request)) return json({ message: "Solicitud no permitida." }, 403);
+  const s = await sesion();
+  if (!s.data.login) return json({ message: "Inicia sesión con GitHub." }, 401);
+  await quitarDelMuro(s.data.login);
+  return json({ publicado: false });
 }

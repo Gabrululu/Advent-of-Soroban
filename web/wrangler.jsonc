@@ -1,22 +1,33 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "advent-of-soroban",
-  "compatibility_date": "2026-11-30",
-  // process.env lo usan la evaluación con IA y el login con GitHub.
-  "compatibility_flags": ["nodejs_compat"],
-  // Envoltorio propio (src/server.ts) que delega en @tanstack/react-start/server-entry.
-  "main": "src/server.ts",
-  "upload_source_maps": true,
-  "observability": {
-    "enabled": true
-  },
-  // Variables públicas del servidor. Las VITE_* se incrustan al compilar (usa .env o el entorno del build).
-  "vars": {
-    "AI_MODEL": "claude-haiku-5-5",
-    "AI_EFFORT": "medium"
-  }
-  // Secretos (dashboard → Settings → Variables and Secrets, tipo Secret, o `wrangler secret put`):
-  //   SESSION_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY (opcional).
-  // No se declaran como `secrets.required` para que el primer despliegue no se bloquee:
-  // sin ellos, el login con GitHub y la evaluación con IA responden 503 y el resto funciona.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "advent-of-soroban",
+	"compatibility_date": "2026-11-30",
+	// process.env lo usan la evaluación con IA y el login con GitHub.
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	// Envoltorio propio (src/server.ts) que delega en @tanstack/react-start/server-entry.
+	"main": "src/server.ts",
+	"upload_source_maps": true,
+	"observability": {
+		"enabled": true
+	},
+	// Variables públicas del servidor. Las VITE_* se incrustan al compilar (usa .env o el entorno del build).
+	"vars": {
+		"AI_MODEL": "claude-haiku-5-5",
+		"AI_EFFORT": "medium"
+	},
+	// Muro de la comunidad (D1). La tabla se crea sola en el primer uso.
+	// En `pnpm dev` se usa una copia local (.wrangler/state), así las pruebas no tocan el muro real.
+	"d1_databases": [
+		{
+			"binding": "MURO",
+			"database_name": "advent-of-soroban-muro",
+			"database_id": "bd1fbd6d-0443-44cd-a184-24c0bc651ded"
+		}
+	]
+	// Secretos (dashboard → Settings → Variables and Secrets, tipo Secret, o `wrangler secret put`):
+	//   SESSION_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ANTHROPIC_API_KEY (opcional).
+	// No se declaran como `secrets.required` para que el primer despliegue no se bloquee:
+	// sin ellos, el login con GitHub y la evaluación con IA responden 503 y el resto funciona.
 }
