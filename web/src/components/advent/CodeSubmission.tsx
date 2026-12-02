@@ -48,7 +48,7 @@ export function CodeSubmission({ dia, ruta, onResult }: { dia: number; ruta: Rut
     <section className="min-w-0 space-y-4 border-t border-border pt-5 lg:border-t-0 lg:pt-0">
       <h3 className="font-serif text-2xl">Tu solución</h3>
       <form onSubmit={enviar} className="space-y-3">
-        <label htmlFor={`codigo-${dia}`} className="font-mono text-xs text-muted-foreground">Código · Ruta {ruta === "pena" ? "Peña" : ruta === "builder" ? "Builder" : "Legendaria"}</label>
+        <label htmlFor={`codigo-${dia}`} className="font-mono text-xs text-muted-foreground">Código · Ruta {ruta === "pena" ? "Aprendiz" : ruta === "builder" ? "Builder" : "Legendaria"}</label>
         <Textarea id={`codigo-${dia}`} value={codigo} onChange={(e) => { setCodigo(e.target.value); setEvaluacion(null); setError(""); }} disabled={cargando} maxLength={20000} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="min-h-72 w-full min-w-0 resize-y font-mono text-base leading-7 md:text-base lg:min-h-96" placeholder="pub fn resolver(entrada: u32) -> u32 { ... }" />
         <p className="text-xs text-muted-foreground">Tu código se envía a un modelo de IA para revisión. Revisión orientativa, sin ejecutar código ni tests.</p>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex">

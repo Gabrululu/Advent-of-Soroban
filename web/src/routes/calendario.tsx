@@ -34,7 +34,7 @@ function Calendario() {
     <main className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-serif text-4xl sm:text-5xl">El calendario</h1>
       <p className="mt-2 text-muted-foreground">
-        {actual === 0 ? "Las puertas se abren el 1 de diciembre de 2026." : `Hoy está abierta la puerta ${actual}. Los domingos son Día de Peña. Un commit al día en tu repo completa la puerta.`}
+        {actual === 0 ? "Las puertas se abren el 1 de diciembre de 2026." : `Hoy está abierta la puerta ${actual}. Los domingos son día de repaso. Un commit al día en tu repo completa la puerta.`}
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">

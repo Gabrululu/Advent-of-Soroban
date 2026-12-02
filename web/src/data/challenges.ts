@@ -1312,8 +1312,8 @@ function crearDia(dia: number): Challenge {
   if (DIAS_DE_PENA.includes(dia)) {
     return {
       dia, semana, esDiaDePena: true, dificultad: "Fácil",
-      titulo: "Día de Peña · Ponte al día",
-      concepto: `Hoy no hay reto nuevo. Es domingo de peña: aprovecha para terminar puertas pendientes, repasar lo aprendido y compartir tu avance con la comunidad.
+      titulo: "Día de repaso · Ponte al día",
+      concepto: `Hoy no hay reto nuevo. Es domingo de repaso: aprovecha para terminar puertas pendientes, repasar lo aprendido y compartir tu avance con la comunidad.
 
 ${PENA_POR_SEMANA[semana]}
 

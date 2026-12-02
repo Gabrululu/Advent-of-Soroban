@@ -23,7 +23,7 @@ interface Props {
 }
 
 const RUTAS = [
-  { key: "pena", label: "Peña" },
+  { key: "pena", label: "Aprendiz" },
   { key: "builder", label: "Builder" },
   { key: "legendaria", label: "Legendaria" },
 ] as const;

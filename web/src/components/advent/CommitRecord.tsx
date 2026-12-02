@@ -115,7 +115,7 @@ export function CommitRecord({ actual, className }: { actual: number; className?
               );
             })}
           </ol>
-          <p className="mt-3 text-xs text-muted-foreground">Cuenta la fecha de autor del commit en hora de Lima (UTC−5), en la rama principal de cada repo. Los Días de Peña no rompen la racha si te pones al día.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Cuenta la fecha de autor del commit en hora de Lima (UTC−5), en la rama principal de cada repo. Los días de repaso no rompen la racha si te pones al día.</p>
           {commits.data?.truncado && <p className="mt-1 text-xs text-secondary">En algún repo mostramos solo tus primeros 500 commits de diciembre.</p>}
           {commits.data?.errores.map((e) => <p key={e.repo} role="alert" className="mt-1 text-xs text-secondary"><span className="font-mono">{e.repo}</span>: {e.mensaje}</p>)}
         </>

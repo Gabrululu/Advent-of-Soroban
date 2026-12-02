@@ -30,7 +30,7 @@ export function estadoPuerta(dia: number, actual: number, p: Progreso): EstadoPu
 
 const esPena = (d: number) => CHALLENGES[d - 1]?.esDiaDePena;
 
-/** Racha: días de reto seguidos completados (los Días de Peña no rompen la racha). */
+/** Racha: días de reto seguidos completados (los días de repaso no rompen la racha). */
 export function calcularRachas(completadas: number[], actual: number) {
   const set = new Set(completadas);
   let mejor = 0, run = 0;

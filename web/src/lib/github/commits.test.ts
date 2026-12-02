@@ -41,7 +41,7 @@ describe("contenido de los retos", () => {
       expect(ch.concepto, `día ${ch.dia}`).not.toMatch(/Concepto del día|TODO del contenido/);
     }
   });
-  it("los Días de Peña caen en domingo", () => {
+  it("los días de repaso caen en domingo", () => {
     for (const ch of CHALLENGES.filter((x) => x.esDiaDePena)) expect(new Date(2026, 11, ch.dia).getDay()).toBe(0);
   });
   it("vincula hasta 5 repos sin duplicados", () => {
