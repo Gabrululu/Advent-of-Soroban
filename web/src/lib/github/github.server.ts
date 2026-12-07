@@ -66,6 +66,38 @@ async function gh(token: string, path: string) {
   });
 }
 
+/** GitHub limitó las consultas (primaria o secundaria): 429, o 403 sin cupo o con retry-after. */
+const limitado = (res: Response) =>
+  res.status === 429 || (res.status === 403 && (res.headers.get("x-ratelimit-remaining") === "0" || res.headers.has("retry-after")));
+
+/**
+ * Lectura de datos públicos (repos y commits). Primero con el token de la persona; si GitHub lo
+ * rechaza (401 token revocado, 403 por restricciones de OAuth de una organización), reintenta con
+ * las credenciales de la OAuth App, que GitHub permite para datos públicos (5.000 consultas/hora).
+ */
+async function ghPublico(token: string, path: string) {
+  const res = await gh(token, path);
+  if ((res.status !== 401 && res.status !== 403) || limitado(res)) return res;
+  const clientId = process.env["GITHUB_CLIENT_ID"];
+  const clientSecret = process.env["GITHUB_CLIENT_SECRET"];
+  if (!clientId || !clientSecret) return res;
+  console.warn("github", res.status, path, "→ reintento con credenciales de la app");
+  return fetch(`${GITHUB_API}${path}`, {
+    headers: {
+      Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "advent-of-soroban",
+    },
+  });
+}
+
+/** Deja en los logs del Worker qué respondió GitHub, para poder diagnosticar. */
+async function registrarFallo(res: Response, contexto: string) {
+  const cuerpo = (await res.clone().json().catch(() => ({}))) as { message?: string };
+  console.error("github", contexto, res.status, cuerpo.message ?? "");
+}
+
 /** GET /api/auth/github → redirige a GitHub. */
 export async function iniciarLogin(request: Request) {
   const cfg = oauthConfig(request);
@@ -146,9 +178,15 @@ export async function guardarRepo(request: Request) {
   if (!repo) return json({ message: "Escribe el repo como usuario/nombre-del-repo." }, 400);
   const actuales = reposDe(s.data);
   if (!agregarRepo(actuales, repo)) return json({ message: `Puedes vincular hasta ${MAX_REPOS} repos. Quita uno para añadir otro.` }, 400);
-  const res = await gh(s.data.token, `/repos/${repo}`);
-  if (res.status === 404) return json({ message: "No encontramos ese repo. Debe existir y ser público." }, 404);
-  if (!res.ok) return json({ message: "GitHub no respondió. Intenta de nuevo." }, 502);
+  const res = await ghPublico(s.data.token, `/repos/${repo}`);
+  if (res.status === 404) return json({ message: "No encontramos ese repo. Revisa que el nombre esté bien escrito (usuario/repo) y que sea público." }, 404);
+  if (limitado(res)) return json({ message: "GitHub limitó las consultas. Intenta en unos minutos." }, 429);
+  if (res.status === 451) return json({ message: "GitHub bloqueó el acceso a ese repo." }, 400);
+  if (!res.ok) {
+    await registrarFallo(res, `repo ${repo}`);
+    if (res.status === 401) { await s.clear(); return json({ message: "Tu sesión de GitHub expiró. Sal y vuelve a entrar con GitHub." }, 401); }
+    return json({ message: `GitHub no respondió (código ${res.status}). Intenta de nuevo en un momento.` }, 502);
+  }
   const info = (await res.json()) as { full_name: string; private: boolean };
   if (info.private) return json({ message: "El repo debe ser público para contar tus commits." }, 400);
   const repos = agregarRepo(actuales, info.full_name) ?? actuales;
@@ -178,12 +216,15 @@ async function commitsDeRepo(token: string, login: string, repo: string): Promis
   const commits: CommitResumen[] = [];
   for (let page = 1; page <= MAX_PAGINAS; page++) {
     const q = new URLSearchParams({ author: login, since, until, per_page: "100", page: String(page) });
-    const res = await gh(token, `/repos/${repo}/commits?${q}`);
+    const res = await ghPublico(token, `/repos/${repo}/commits?${q}`);
     if (res.status === 409) break; // repo vacío
-    if (res.status === 401) return { ok: false, status: 401, mensaje: "Tu sesión de GitHub expiró. Vuelve a entrar." };
-    if (res.status === 403 || res.status === 429) return { ok: false, status: 429, mensaje: "GitHub limitó las consultas. Intenta en unos minutos." };
-    if (res.status === 404) return { ok: false, status: 404, mensaje: "Ya no existe o dejó de ser público." };
-    if (!res.ok) return { ok: false, status: 502, mensaje: "No pudimos leer sus commits." };
+    if (!res.ok) {
+      if (limitado(res)) return { ok: false, status: 429, mensaje: "GitHub limitó las consultas. Intenta en unos minutos." };
+      if (res.status === 404) return { ok: false, status: 404, mensaje: "Ya no existe o dejó de ser público." };
+      await registrarFallo(res, `commits ${repo}`);
+      if (res.status === 401) return { ok: false, status: 401, mensaje: "Tu sesión de GitHub expiró. Vuelve a entrar." };
+      return { ok: false, status: 502, mensaje: `No pudimos leer sus commits (código ${res.status}).` };
+    }
     const items = (await res.json()) as { sha: string; html_url: string; commit: { message: string; author: { date: string } | null; committer: { date: string } | null } }[];
     for (const it of items) {
       // La fecha de autor es la del momento en que escribiste el commit (no la del push).
